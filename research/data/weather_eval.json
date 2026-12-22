@@ -1,0 +1,23 @@
+{
+ "stations": 10,
+ "calibration_hours": 14530,
+ "test_hours": 14100,
+ "band80": [
+  -1.71,
+  3.12
+ ],
+ "test_coverage": 0.748,
+ "test_mae": 1.78,
+ "by_station": {
+  "MSP": 0.829,
+  "BUF": 0.79,
+  "BOS": 0.691,
+  "ORD": 0.814,
+  "DEN": 0.7,
+  "DTW": 0.794,
+  "PIT": 0.777,
+  "BIS": 0.68,
+  "PANC": 0.68,
+  "JFK": 0.722
+ }
+}
