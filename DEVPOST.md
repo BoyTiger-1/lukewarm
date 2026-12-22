@@ -10,7 +10,7 @@
 
 **Built with:** typescript, preact, vite, webgl, glsl, node.js, python, open-meteo, playwright
 
-**Links:** GitHub repo: (add) · Live demo: (add) · Video: (add)
+**Links:** GitHub repo: https://github.com/BoyTiger-1/lukewarm · Live demo: https://boytiger-1.github.io/lukewarm/ · Video: to be added
 
 ## Abstract (under 300 words)
 
@@ -26,8 +26,6 @@ It runs in a browser, works offline after the first visit, needs no account and 
 
 ## Inspiration
 
-(Add one or two honest sentences here about why you picked this. Do not invent a personal story.)
-
 The oxaliplatin sheets patients get say to avoid cold and wear gloves. Good advice, and in January it covers nearly everything you own. We wanted to know which things actually matter.
 
 ## What it does
@@ -40,7 +38,7 @@ The rest of the app covers going out (minute by minute, for each leaving hour), 
 
 The fingertip model solves heat flow through skin, any glove and the object. We fitted it to published cooling times. The personal line is a Bayesian estimate over 3,000 possible histories, starting from trial results. Picking the changes is a set-cover problem solved exactly in the browser. The cloth is a WebGL shader in which every stitch is colored by a number from the model.
 
-AI coding tools helped write and test the code. (Edit this line so it describes what you did and what the tools did.)
+AI tools used: Claude (Anthropic) was used throughout, to research, write and test the code and to draft this write-up.
 
 ## Challenges
 
