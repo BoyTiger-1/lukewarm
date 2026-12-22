@@ -1,0 +1,41 @@
+import { render } from 'preact'
+import { useEffect } from 'preact/hooks'
+import '@fontsource-variable/familjen-grotesk/wght.css'
+import './style.css'
+import { useHash } from './ui.tsx'
+import { refreshWeather, set, useStore } from './store.ts'
+import { Landing } from './views/landing.tsx'
+import { Today } from './views/today.tsx'
+import { HomeView, ThingView } from './views/home.tsx'
+import { Changes } from './views/changes.tsx'
+import { Outing } from './views/outing.tsx'
+import { Drinks } from './views/drinks.tsx'
+import { Blanket } from './views/blanket.tsx'
+import { LogView } from './views/log.tsx'
+import { Card, Evidence, Help, Settings, Start, Summary } from './views/more.tsx'
+
+const NAV: [string, string][] = [['today', 'Today'], ['home', 'Things'], ['changes', 'Changes'], ['out', 'Going out'], ['drinks', 'Drinks'], ['blanket', 'Blanket']]
+const NEEDS = ['today', 'home', 'changes', 'out', 'drinks', 'blanket', 'log', 'summary']
+function App() {
+  const s = useStore(), h = useHash(); let r = h[0] || 'welcome'
+  if (NEEDS.includes(r) && !s.ready) r = 'start'
+  const landing = r === 'welcome'
+  useEffect(() => { document.documentElement.dataset.theme = landing || r === 'card' ? 'day' : s.theme; document.body.dataset.route = r }, [r, s.theme])
+  useEffect(() => { if (s.ready && !s.sample && s.place && (!s.forecast || s.forecast.fetched.slice(0, 13) !== new Date().toISOString().slice(0, 13))) refreshWeather().catch(() => { /* the last forecast stays, with its age shown */ }) }, [s.ready, s.sample])
+  useEffect(() => { document.getElementById('main')?.focus({ preventScroll: true }) }, [r])
+  const view = r === 'today' ? <Today /> : r === 'home' ? (h[1] ? <ThingView id={h[1]} key={h[1]} /> : <HomeView />) : r === 'changes' ? <Changes /> : r === 'out' ? <Outing /> : r === 'drinks' ? <Drinks /> : r === 'blanket' ? <Blanket /> : r === 'log' ? <LogView thing={h[1]} key={h[1]} />
+    : r === 'summary' ? <Summary /> : r === 'card' ? <Card data={h[1]} /> : r === 'evidence' ? <Evidence /> : r === 'settings' ? <Settings /> : r === 'help' ? <Help /> : r === 'start' ? <Start /> : <Landing />
+  if (r === 'card') return <main id="main" tabIndex={-1}>{view}</main>
+  return <>
+    <a class="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+    <header class="mast"><a class="brand" href="#/"><svg viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><path class="w" d="M0 0l12 7 12-7v5l-12 7L0 5z" /><path class="c" d="M0 10l12 7 12-7v5l-12 7-12-7z" /></svg>Lukewarm</a>
+      {s.ready && !landing ? <nav aria-label="Main">{NAV.map(([k, n]) => <a href={`#/${k}`} aria-current={r === k ? 'page' : undefined}>{n}</a>)}</nav> : null}
+      <div class="mast-right"><a href="#/help" class="help">Throat tight?</a>{s.ready && !landing ? <a class="btn" href="#/log">Log a touch</a> : landing ? <a href={s.ready ? '#/today' : '#/start'}>{s.ready ? 'Open my plan' : 'Set up'}</a> : null}</div></header>
+    {s.sample && !landing ? <p class="sample">You are looking at a made-up person: day 3 of cycle 4, in January. <button class="link" onClick={() => { set({ ready: false, sample: false }); location.hash = '#/start' }}>Start my own</button></p> : null}
+    <main id="main" tabIndex={-1}>{view}</main>
+    <footer class="foot"><p>Lukewarm is a planning aid, not medical advice. It does not diagnose, and it has not been tested in a clinical trial. Your care team's instructions come first.</p><nav aria-label="More"><a href="#/summary">Page for my team</a><a href="#/card/make">Helper card</a><a href="#/evidence">How we know</a><a href="#/settings">Settings and data</a></nav></footer>
+  </>
+}
+
+render(<App />, document.getElementById('app')!)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* offline use is a bonus */ }) })
