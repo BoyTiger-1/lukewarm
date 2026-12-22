@@ -21,7 +21,7 @@ function App() {
   if (NEEDS.includes(r) && !s.ready) r = 'start'
   const landing = r === 'welcome'
   useEffect(() => { document.documentElement.dataset.theme = landing || r === 'card' ? 'day' : s.theme; document.body.dataset.route = r }, [r, s.theme])
-  useEffect(() => { if (s.ready && !s.sample && s.place && (!s.forecast || s.forecast.fetched.slice(0, 13) !== new Date().toISOString().slice(0, 13))) refreshWeather().catch(() => { /* the last forecast stays, with its age shown */ }) }, [s.ready, s.sample])
+  useEffect(() => { if (s.ready && !s.sample && s.place && (!s.forecast || s.forecast.fetched.slice(0, 13) !== new Date().toISOString().slice(0, 13))) refreshWeather().catch(() => { /* the last forecast stays, with its age shown */ }) }, [s.ready, s.sample, s.place])
   useEffect(() => { document.getElementById('main')?.focus({ preventScroll: true }) }, [r])
   const view = r === 'today' ? <Today /> : r === 'home' ? (h[1] ? <ThingView id={h[1]} key={h[1]} /> : <HomeView />) : r === 'changes' ? <Changes /> : r === 'out' ? <Outing /> : r === 'drinks' ? <Drinks /> : r === 'blanket' ? <Blanket /> : r === 'log' ? <LogView thing={h[1]} key={h[1]} />
     : r === 'summary' ? <Summary /> : r === 'card' ? <Card data={h[1]} /> : r === 'evidence' ? <Evidence /> : r === 'settings' ? <Settings /> : r === 'help' ? <Help /> : r === 'start' ? <Start /> : <Landing />

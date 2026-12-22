@@ -3,7 +3,7 @@
 // The rest are handbook-range values for everyday materials (rounded).
 export interface Material { id: string; name: string; k: number; rc: number; note?: string }
 export const MATERIALS: Material[] = [
-  { id: 'aluminium', name: 'Aluminium', k: 180, rc: 2.493e6 },
+  { id: 'aluminium', name: 'Aluminum', k: 180, rc: 2.493e6 },
   { id: 'steel', name: 'Stainless steel', k: 14.8, rc: 3.565e6 },
   { id: 'nylon', name: 'Hard plastic', k: 0.34, rc: 1.776e6, note: 'nylon-6' },
   { id: 'wood', name: 'Wood', k: 0.22, rc: 1.232e6 },

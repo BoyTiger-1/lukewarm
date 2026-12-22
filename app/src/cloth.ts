@@ -1,26 +1,26 @@
 // The cloth: a WebGL knit where every stitch is one number. Give it a grid of temperatures, it dyes the stitches.
 // Rows and columns mean something different in each scene; the shader only knows colour.
 const FRAG = `precision highp float;
-uniform vec2 res; uniform vec2 grid; uniform float edge; uniform float px; uniform sampler2D tex; uniform vec3 ground; uniform float sway;
+uniform vec2 res; uniform vec2 grid; uniform float edge; uniform float px; uniform sampler2D tex; uniform vec3 ground; uniform float sway; uniform float flat_;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
 float fold(vec2 p){ return .55*sin(p.x*5.1+p.y*1.2+sway)+.3*sin(p.x*11.3-p.y*1.9+1.7-sway*.6)+.22*noise(p*vec2(6.,2.5)); }
 void main(){
   vec2 uv = gl_FragCoord.xy / res; uv.y = 1. - uv.y;
   float asp = res.x / res.y;
-  float top = edge + .010*sin(uv.x*9.+sway) + .006*sin(uv.x*23.+1.);
+  float top = edge + (1.-flat_)*(.010*sin(uv.x*9.+sway) + .006*sin(uv.x*23.+1.));
   float s = (uv.y - top) / (1. - edge);
   // soft shadow the cloth throws upward onto the ground
   if (s < 0.) { float sh = exp(s*26.)*.20; gl_FragColor = vec4(mix(ground, ground*.72, sh), 1.); return; }
-  float k = mix(1., .74, clamp(s,0.,1.));              // nearer stitches are larger
+  float k = mix(1., mix(.74, 1., flat_), clamp(s,0.,1.));              // nearer stitches are larger
   float x = (uv.x - .5) * k + .5;
-  float v = (1.-edge) * (s - .13*s*s) / asp;           // same units as x
+  float v = (1.-edge) * (s - .13*(1.-flat_)*s*s) / asp;           // same units as x
   vec2 q = vec2(x, v);
   float f0 = fold(q), e = .004;
   vec2 fg = vec2(fold(q+vec2(e,0.))-f0, fold(q+vec2(0.,e))-f0)/e;
   q += fg * .0009;
   float cell = 1. / grid.x;                            // stitch width
-  float rowH = cell * .82;
+  float rowH = mix(cell * .82, 1. / (asp * grid.y), flat_);  // laid flat, rows and days line up with their labels
   vec2 g = vec2(q.x / cell, q.y / rowH);
   float mx = abs(fract(g.x) - .5) * 2.;                // 0 at stitch centre, 1 at the sides
   float slant = g.y + mx * .92;                        // each leg climbs outward, so the row reads as a V
@@ -38,8 +38,8 @@ void main(){
   float fuzz = noise(vec2(g.x*22., slant*16.));
   float light = .50 + .44*h + .10*twist*body + .13*(fuzz-.5) - .10*a*side;
   light *= 1. - clamp(fg.x*.055 + fg.y*.02, -.20, .34); // folds
-  light *= mix(.66, 1., smoothstep(0., .018, s));       // rolled cast-on edge
-  vec3 c = dye * light * 1.24;
+  light *= mix(mix(.66, 1., flat_), 1., smoothstep(0., .018, s));       // rolled cast-on edge
+  vec3 c = dye * light * 1.16;
   c = mix(c, dye*.33, (1.-smoothstep(.05,.34,h))*.8);   // gaps between strands
   gl_FragColor = vec4(c, 1.);
 }`
@@ -47,7 +47,7 @@ const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'
 
 export type RGB = [number, number, number]
 const hex = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as RGB
-export const DYE = { warm: ['#d9b3a6', '#c4694f', '#a83a2a', '#8f2a22'].map(hex), cold: ['#8fa3c4', '#5272ab', '#2f4b8c', '#1c2c63'].map(hex), wool: hex('#c9c4c2') }
+export const DYE = { warm: ['#d2a294', '#b5533f', '#9e3426', '#7f251d'].map(hex), cold: ['#8fa1c0', '#4d6aa3', '#2d4784', '#1b2a5c'].map(hex), wool: hex('#c9c4c2') }
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const ramp = (r: RGB[], t: number): RGB => { const x = Math.max(0, Math.min(.9999, t)) * (r.length - 1), i = Math.floor(x); return mix(r[i], r[i + 1], x - i) }
 /** Dye for a temperature, seen from a given cold line: madder above it, indigo below. The jump at the line is deliberate. */
@@ -60,9 +60,9 @@ export class Cloth {
   private cols = 1; private rows = 1; private cur = new Float32Array(3); private from = new Float32Array(3); private to = new Float32Array(3); private bytes = new Uint8Array(4)
   private t0 = 0; private dur = 0; private edgeCur = .55; private edgeFrom = .55; private edgeTo = .55; private raf = 0; private dirty = true
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  private el: HTMLCanvasElement; private ground: RGB; private ro: ResizeObserver
-  constructor(el: HTMLCanvasElement, ground: string) {
-    this.el = el; this.ground = hex(ground); this.gl = el.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
+  private el: HTMLCanvasElement; private ground: RGB; private ro: ResizeObserver; private flat: boolean
+  constructor(el: HTMLCanvasElement, ground: string, flat = false) {
+    this.el = el; this.flat = flat; this.ground = hex(ground); this.gl = el.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
     this.ro = new ResizeObserver(() => { this.dirty = true; this.kick() })
     const gl = this.gl; if (!gl) return
     const sh = (t: number, s: string) => { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o }
@@ -70,7 +70,7 @@ export class Cloth {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return
     gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'p'), 2, gl.FLOAT, false, 0, 0)
-    for (const n of ['res', 'grid', 'edge', 'px', 'tex', 'ground', 'sway']) this.u[n] = gl.getUniformLocation(p, n)
+    for (const n of ['res', 'grid', 'edge', 'px', 'tex', 'ground', 'sway', 'flat_']) this.u[n] = gl.getUniformLocation(p, n)
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v)
     this.ok = true; this.ro.observe(el)
@@ -90,7 +90,7 @@ export class Cloth {
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(this.el.clientWidth * dpr), H = Math.round(this.el.clientHeight * dpr)
     if (this.el.width !== W || this.el.height !== H) { this.el.width = W; this.el.height = H }
     gl.viewport(0, 0, W, H); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.cols, this.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.bytes)
-    gl.uniform2f(this.u.res, W, H); gl.uniform2f(this.u.grid, this.cols, this.rows); gl.uniform1f(this.u.edge, this.edgeCur); gl.uniform1i(this.u.tex, 0); gl.uniform1f(this.u.sway, .6)
+    gl.uniform2f(this.u.res, W, H); gl.uniform2f(this.u.grid, this.cols, this.rows); gl.uniform1f(this.u.edge, this.edgeCur); gl.uniform1i(this.u.tex, 0); gl.uniform1f(this.u.sway, .6); gl.uniform1f(this.u.flat_, this.flat ? 1 : 0)
     gl.uniform3f(this.u.ground, this.ground[0] / 255, this.ground[1] / 255, this.ground[2] / 255); gl.drawArrays(gl.TRIANGLES, 0, 3); this.dirty = false
     if (k < 1) this.kick()
   }

@@ -18,11 +18,11 @@ export function candidateFixes(risky: Touch[], ev: Evaluate, evAt: EvaluateAt): 
   group('gloves-kitchen-thick', 'Padded oven mitt or insulated glove by the freezer', 'For anything that comes out of the freezer.', 'winter', 2.6, kitchen)
   group('gloves-out', 'Insulated gloves kept inside the front door', 'On while you are still in the warm. They also slow your hands cooling in the air.', 'winter', 1.5, away)
   for (const t of risky) {
-    if (t.sleeve) out.push({ id: 'sleeve-' + t.id, kind: 'sleeve', name: `Sleeve on: ${t.name.toLowerCase()}`, how: 'Wrap 2 to 3 mm of foam, cork or felt around the part you grip. Leave it there.', effort: 1.2, helps: { [t.id]: ev(t, 'sleeve') } })
-    if (t.room === 'Kitchen' && ['fridge'].includes(t.source) && !t.sleeve && t.mat !== 'water') out.push({ id: 'towel-' + t.id, kind: 'sleeve', name: `Pick up with a dry tea towel: ${t.name.toLowerCase()}`, how: 'Four layers, kept dry. Wet cloth passes heat quickly.', effort: 1.4, helps: { [t.id]: ev(t, 'towel') } })
+    if (t.sleeve) out.push({ id: 'sleeve-' + t.id, kind: 'sleeve', name: `Foam sleeve on the ${t.name.toLowerCase()}`, how: 'Wrap {foam} of foam, cork or felt around the part you grip. Leave it there.', effort: 1.2, helps: { [t.id]: ev(t, 'sleeve') } })
+    if (t.room === 'Kitchen' && ['fridge'].includes(t.source) && !t.sleeve && t.mat !== 'water') out.push({ id: 'towel-' + t.id, kind: 'sleeve', name: `Dry dish towel for the ${t.name.toLowerCase()}`, how: 'Four layers, kept dry. Wet cloth passes heat quickly.', effort: 1.4, helps: { [t.id]: ev(t, 'towel') } })
   }
   const wet = risky.filter(t => t.source === 'tap')
-  if (wet.length) out.push({ id: 'warm-tap', kind: 'warm', name: 'Run the tap to lukewarm before hands go in', how: 'Test with your elbow or a thermometer, not your fingertips. Aim for 32 to 37 °C, never hot.', effort: 1, helps: Object.fromEntries(wet.map(t => [t.id, evAt(t, 34)])) })
+  if (wet.length) out.push({ id: 'warm-tap', kind: 'warm', name: 'Run the tap to lukewarm before hands go in', how: 'Test with your elbow or a thermometer, not your fingertips. Aim for {t:32} to {t:37}, never hot.', effort: 1, helps: Object.fromEntries(wet.map(t => [t.id, evAt(t, 34)])) })
   const steelInside = risky.filter(t => t.source === 'room' && !t.sleeve && ['steel', 'brass'].includes(t.mat) && t.room === 'Kitchen')
   if (steelInside.length) out.push({ id: 'swap-wood', kind: 'swap', name: 'Use wooden or plastic-handled cutlery', how: 'Same room, same temperature, less heat pulled from your fingers.', effort: 1.2, helps: Object.fromEntries(steelInside.map(t => [t.id, ev({ ...t, mat: 'wood', thickness: undefined }, 'none')])) })
   return out

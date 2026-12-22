@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
-import { DEFAULT_CLIMATE, LIBRARY, assess, contactTemps, type Assessed, type Climate, type Touch } from './engine/home.ts'
+import { COVERS, DEFAULT_CLIMATE, LIBRARY, ROOMS, SOURCE_LABEL, assess, contactTemps, type Assessed, type Climate, type Touch } from './engine/home.ts'
 import { bandAt, chance, lineAt, posterior, pReact, type Channel, type LineBand, type LineLog, type Posterior } from './engine/line.ts'
 import { candidateFixes, solvePlan, type PlanResult, type Fix } from './engine/plan.ts'
 import { rng } from './engine/stats.ts'
-import type { Hour, Leg } from './engine/outing.ts'
-import wx from './data/sample-weather.json'
+import { LEGS, type Hour, type Leg } from './engine/outing.ts'
+import { MATERIALS } from './engine/materials.ts'
+import wx from './data/sample-weather.json' with { type: 'json' }
 
 export interface Log { id: string; date: string; channel: Channel; name: string; temp: number; felt: 0 | 1 | 2; note?: string }
 export interface Forecast { fetched: string; start: string; temp: number[]; wind: number[]; sample?: boolean } // start: local date of hour 0
@@ -22,13 +23,14 @@ const COMMON = LIBRARY.filter(t => !['veg', 'jar', 'laundry', 'fuel', 'trolley',
 export const DEFAULT_LEGS: Leg[] = [{ kind: 'scrape', minutes: 4, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'shop', minutes: 25, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'door', minutes: 1, glove: 'none' }]
 export const blank = (): State => ({ v: 1, ready: false, sample: false, unit: /^en-(US|LR|KY|BS|BZ|PW)/.test(navigator.language) ? 'F' : 'C', everyDays: 14, totalCycles: 8, firstDate: today(), skips: {}, hands: 'average', place: null, climate: { ...DEFAULT_CLIMATE }, touches: structuredClone(COMMON), excluded: [], done: [], logs: [], legs: structuredClone(DEFAULT_LEGS), forecast: null, theme: 'day' })
 
+const sampleForecast = (): Forecast => ({ fetched: new Date().toISOString(), start: today(), temp: wx.temp, wind: wx.wind, sample: true })
 /** A made-up person, so the whole tool can be tried at once: cycle 4, day 3, sixteen entries behind them. */
 export function sampleState(unit?: 'C' | 'F'): State {
   const s = blank(); if (unit) s.unit = unit
   s.ready = true; s.sample = true; s.firstDate = addDays(today(), -44); s.hands = 'average'
   s.place = { name: 'Minneapolis, January (sample)', lat: 45, lon: -93.3 }
   s.touches = structuredClone(LIBRARY.filter(t => !['fuel', 'bus-pole', 'trolley'].includes(t.id)))
-  s.forecast = { fetched: new Date().toISOString(), start: today(), temp: wx.temp, wind: wx.wind, sample: true }
+  s.forecast = sampleForecast()
   s.climate.outside = Math.round(dayMean(s.forecast, today()) ?? -5)
   const r = rng(11), truth = { base: 13.5, amp: 9.5, tau: 3.6 }
   const plan: [number, string][] = [[-39, 'fridge-shelf'], [-38, 'keys'], [-35, 'can'], [-28, 'front-door'], [-28, 'milk'], [-27, 'hand-wash'], [-26, 'bath-tap'], [-25, 'can'], [-22, 'jar'], [-19, 'fridge-shelf'], [-15, 'can'], [-14, 'cutlery'], [-13, 'milk'], [-12, 'front-door'], [-10, 'jar'], [-8, 'fridge-shelf'], [-5, 'milk'], [-1, 'hand-wash'], [-1, 'counter']]
@@ -45,7 +47,19 @@ export const get = (): State => state
 export function set(p: Partial<State>) { state = { ...state, ...p }; cacheKey = ''; try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* private mode: keep going in memory */ } subs.forEach(f => f()) }
 export function erase() { try { localStorage.removeItem(KEY) } catch { /* nothing stored */ } state = blank(); cacheKey = ''; subs.forEach(f => f()) }
 export function useStore(): State { const [, n] = useState(0); useEffect(() => { const f = () => n(x => x + 1); subs.add(f); return () => { subs.delete(f) } }, []); return state }
-export function importState(text: string): State { const s = JSON.parse(text); if (s?.v !== 1 || !Array.isArray(s.touches) || !Array.isArray(s.logs) || typeof s.firstDate !== 'string') throw new Error('This file was not saved by Lukewarm.'); return { ...blank(), ...s, ready: true } }
+const isDate = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && iso(parse(x)) === x
+const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi
+/** Restore a saved copy. Every field is checked, because a half-valid file would break the plan later. */
+export function importState(text: string): State {
+  const bad = () => { throw new Error('This file was not saved by Lukewarm.') }, s = JSON.parse(text), b = blank()
+  if (s?.v !== 1 || !Array.isArray(s.touches) || !Array.isArray(s.logs) || !isDate(s.firstDate)) bad()
+  const mats = new Set(MATERIALS.map(m => m.id))
+  if (!s.touches.every((t: any) => t && typeof t.id === 'string' && typeof t.name === 'string' && ROOMS.includes(t.room) && mats.has(t.mat) && t.source in SOURCE_LABEL && num(t.seconds, 1, 300) && num(t.perDay, 0, 100) && (t.thickness === undefined || num(t.thickness, 1e-5, 1)))) bad()
+  if (!s.logs.every((l: any) => l && typeof l.id === 'string' && isDate(l.date) && (l.channel === 'touch' || l.channel === 'sip') && typeof l.name === 'string' && num(l.temp, -40, 60) && [0, 1, 2].includes(l.felt))) bad()
+  if (!Object.keys(b.climate).every(k => num(s.climate?.[k], -60, 60)) || !num(s.everyDays, 7, 42) || !num(s.totalCycles, 1, 24)) bad()
+  const legs = Array.isArray(s.legs) && s.legs.every((l: any) => LEGS.some(k => k.id === l?.kind) && num(l.minutes, 1, 240) && l.glove in COVERS) ? s.legs : b.legs
+  return { ...b, ...s, legs, hands: s.hands in T0 ? s.hands : 'average', unit: s.unit === 'C' ? 'C' : 'F', theme: s.theme === 'evening' ? 'evening' : 'day', skips: typeof s.skips === 'object' && s.skips ? s.skips : {}, excluded: Array.isArray(s.excluded) ? s.excluded : [], done: Array.isArray(s.done) ? s.done : [], place: s.place && typeof s.place.name === 'string' && num(s.place.lat, -90, 90) && num(s.place.lon, -180, 180) ? s.place : null, forecast: s.sample === true ? sampleForecast() : null, sample: s.sample === true, ready: true }
+}
 
 // ---- treatment calendar ----
 export function infusions(s: State): string[] { const out: string[] = []; let d = s.firstDate; for (let i = 0; i < s.totalCycles; i++) { d = i === 0 ? s.firstDate : addDays(d, s.everyDays + (s.skips[i + 1] ?? 0)); out.push(d) } return out }
@@ -57,7 +71,7 @@ export const T0 = { cold: 26, average: 30, warm: 33 }
 export interface Derived { dc: DC; touch: Posterior; sip: Posterior; band: LineBand; sipBand: LineBand; list: Assessed[]; risky: Assessed[]; fixes: Fix[]; plan: PlanResult; after: Record<string, Assessed> }
 let cacheKey = '', cached: Derived | null = null
 export function toLineLogs(s: State, ch: Channel): LineLog[] { return s.logs.filter(l => l.channel === ch).map(l => ({ ...dayCycle(s, l.date), temp: l.temp, reacted: l.felt > 0 })).filter(l => l.cycle > 0) }
-export function derive(s: State): Derived { if (!cached || cacheKey !== 'ok') { cached = deriveFresh(s); cacheKey = 'ok' } return cached }
+export function derive(s: State): Derived { if (!cached || cacheKey !== today()) { cached = deriveFresh(s); cacheKey = today() } return cached }
 export function deriveFresh(s: State): Derived {
   const dc = dayCycle(s, today()), touch = posterior('touch', toLineLogs(s, 'touch')), sip = posterior('sip', toLineLogs(s, 'sip')), t0 = T0[s.hands]
   const cy = Math.max(1, dc.cycle)

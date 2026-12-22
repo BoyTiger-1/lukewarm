@@ -18,7 +18,7 @@ export interface Touch {
 }
 export interface Climate { room: number; fridge: number; freezer: number; tap: number; outside: number }
 export const DEFAULT_CLIMATE: Climate = { room: 20, fridge: 4, freezer: -18, tap: 8, outside: -6 }
-export const SOURCE_LABEL: Record<Source, string> = { room: 'Room temperature', fridge: 'Fridge', freezer: 'Freezer', tap: 'Cold tap water', outside: 'Outdoors', garage: 'Garage or porch', shopfridge: 'Shop chiller', fixed: 'I measured it' }
+export const SOURCE_LABEL: Record<Source, string> = { room: 'Room temperature', fridge: 'Fridge', freezer: 'Freezer', tap: 'Cold tap water', outside: 'Outdoors', garage: 'Garage or porch', shopfridge: 'Store fridge', fixed: 'I measured it' }
 export function tempOf(t: Touch, c: Climate): number {
   switch (t.source) {
     case 'room': return c.room; case 'fridge': return c.fridge; case 'freezer': return c.freezer; case 'tap': return c.tap
@@ -31,32 +31,32 @@ export const LIBRARY: Touch[] = [
   { id: 'fridge-shelf', name: 'Wire fridge shelf', room: 'Kitchen', mat: 'steel', source: 'fridge', seconds: 2, thickness: .004, perDay: 3 },
   { id: 'milk', name: 'Milk bottle', room: 'Kitchen', mat: 'softplastic', source: 'fridge', seconds: 8, thickness: .0008, backing: 'water', sleeve: true, perDay: 3 },
   { id: 'juice-carton', name: 'Juice carton', room: 'Kitchen', mat: 'cardboard', source: 'fridge', seconds: 8, thickness: .0006, backing: 'water', sleeve: true, perDay: 2 },
-  { id: 'can', name: 'Drinks can', room: 'Kitchen', mat: 'aluminium', source: 'fridge', seconds: 15, thickness: .00012, backing: 'water', sleeve: true, perDay: 1 },
+  { id: 'can', name: 'Soda can', room: 'Kitchen', mat: 'aluminium', source: 'fridge', seconds: 15, thickness: .00012, backing: 'water', sleeve: true, perDay: 1 },
   { id: 'jar', name: 'Glass jar', room: 'Kitchen', mat: 'glass', source: 'fridge', seconds: 8, thickness: .003, backing: 'water', perDay: 2 },
-  { id: 'veg', name: 'Rinsing vegetables, cold tap', room: 'Kitchen', mat: 'water', source: 'tap', seconds: 30, noGlove: false, perDay: 1 },
+  { id: 'veg', name: 'Rinsing vegetables, cold water', room: 'Kitchen', mat: 'water', source: 'tap', seconds: 30, noGlove: false, perDay: 1 },
   { id: 'freezer-drawer', name: 'Freezer drawer front', room: 'Kitchen', mat: 'nylon', source: 'freezer', seconds: 3, thickness: .003, sleeve: true, perDay: 2 },
   { id: 'frozen-peas', name: 'Bag of frozen food', room: 'Kitchen', mat: 'ice', source: 'freezer', seconds: 6, perDay: 1 },
-  { id: 'counter', name: 'Stone worktop', room: 'Kitchen', mat: 'stone', source: 'room', seconds: 20, perDay: 6 },
+  { id: 'counter', name: 'Stone countertop', room: 'Kitchen', mat: 'stone', source: 'room', seconds: 20, perDay: 6 },
   { id: 'cutlery', name: 'Steel cutlery', room: 'Kitchen', mat: 'steel', source: 'room', seconds: 20, thickness: .003, perDay: 6 },
   { id: 'wooden-spoon', name: 'Wooden spoon', room: 'Kitchen', mat: 'wood', source: 'room', seconds: 30, perDay: 2 },
   { id: 'hand-wash', name: 'Washing hands, first cold water', room: 'Bathroom', mat: 'water', source: 'tap', seconds: 6, perDay: 8, noGlove: true },
-  { id: 'bath-tap', name: 'Metal tap', room: 'Bathroom', mat: 'brass', source: 'room', seconds: 2, thickness: .003, sleeve: true, perDay: 8 },
-  { id: 'tiles', name: 'Tiled wall or basin', room: 'Bathroom', mat: 'ceramic', source: 'room', seconds: 5, perDay: 4 },
-  { id: 'toothbrush', name: 'Toothbrush under cold tap', room: 'Bathroom', mat: 'nylon', source: 'tap', seconds: 20, perDay: 2 },
+  { id: 'bath-tap', name: 'Metal faucet', room: 'Bathroom', mat: 'brass', source: 'room', seconds: 2, thickness: .003, sleeve: true, perDay: 8 },
+  { id: 'tiles', name: 'Tiled wall or sink', room: 'Bathroom', mat: 'ceramic', source: 'room', seconds: 5, perDay: 4 },
+  { id: 'toothbrush', name: 'Toothbrush under cold water', room: 'Bathroom', mat: 'nylon', source: 'tap', seconds: 20, perDay: 2 },
   { id: 'banister', name: 'Wooden banister', room: 'Around the house', mat: 'wood', source: 'room', seconds: 8, perDay: 6 },
-  { id: 'window', name: 'Window latch in winter', room: 'Around the house', mat: 'brass', source: 'garage', seconds: 3, thickness: .004, sleeve: true, perDay: 1 },
+  { id: 'window', name: 'Window latch', room: 'Around the house', mat: 'brass', source: 'garage', seconds: 3, thickness: .004, sleeve: true, perDay: 1 },
   { id: 'laundry', name: 'Wet laundry', room: 'Around the house', mat: 'water', source: 'tap', seconds: 20, perDay: .5 },
   { id: 'front-door', name: 'Outside door handle', room: 'Front door', mat: 'brass', source: 'outside', seconds: 3, thickness: .003, sleeve: true, perDay: 3 },
   { id: 'keys', name: 'Keys from a coat pocket', room: 'Front door', mat: 'brass', source: 'garage', seconds: 6, thickness: .002, perDay: 3 },
   { id: 'mailbox', name: 'Metal mailbox', room: 'Front door', mat: 'iron', source: 'outside', seconds: 4, thickness: .001, perDay: 1 },
   { id: 'rail', name: 'Iron step railing', room: 'Front door', mat: 'iron', source: 'outside', seconds: 8, thickness: .003, sleeve: true, perDay: 3 },
-  { id: 'dog-lead', name: 'Dog lead clip', room: 'Front door', mat: 'brass', source: 'garage', seconds: 4, thickness: .004, perDay: 2 },
+  { id: 'dog-lead', name: 'Dog leash clip', room: 'Front door', mat: 'brass', source: 'garage', seconds: 4, thickness: .004, perDay: 2 },
   { id: 'wheel', name: 'Steering wheel', room: 'Car', mat: 'leather', source: 'outside', seconds: 60, thickness: .004, sleeve: true, perDay: 2 },
   { id: 'car-door', name: 'Car door handle', room: 'Car', mat: 'nylon', source: 'outside', seconds: 2, thickness: .003, perDay: 3 },
   { id: 'belt', name: 'Seat belt buckle', room: 'Car', mat: 'steel', source: 'outside', seconds: 3, thickness: .0015, perDay: 2 },
   { id: 'fuel', name: 'Fuel pump handle', room: 'Car', mat: 'nylon', source: 'outside', seconds: 90, perDay: .2 },
-  { id: 'trolley', name: 'Shopping trolley left outside', room: 'Out and about', mat: 'nylon', source: 'outside', seconds: 60, thickness: .003, perDay: .3 },
-  { id: 'chiller', name: 'Shop chiller item', room: 'Out and about', mat: 'softplastic', source: 'shopfridge', seconds: 5, thickness: .0008, backing: 'water', perDay: 1 },
+  { id: 'trolley', name: 'Shopping cart left outside', room: 'Out and about', mat: 'nylon', source: 'outside', seconds: 60, thickness: .003, perDay: .3 },
+  { id: 'chiller', name: 'Bottle from a store fridge', room: 'Out and about', mat: 'softplastic', source: 'shopfridge', seconds: 5, thickness: .0008, backing: 'water', perDay: 1 },
   { id: 'bus-pole', name: 'Bus or train pole', room: 'Out and about', mat: 'steel', source: 'room', seconds: 60, thickness: .002, perDay: .5 },
 ]
 
@@ -67,8 +67,8 @@ export const COVERS: Record<string, CoverKind> = {
   rubber: { id: 'rubber', name: 'Thin rubber glove', cover: { r: .0025, c: 850 }, air: .01, hint: '0.5 mm of rubber keeps water off but barely slows heat.' },
   knit: { id: 'knit', name: 'Knit glove', cover: { r: .02, c: 250 }, air: .06, hint: 'About 1 mm of squashed wool or fleece.' },
   winter: { id: 'winter', name: 'Insulated glove', cover: { r: .06, c: 800 }, air: .18, hint: 'The padded kind sold for winter work or skiing.' },
-  sleeve: { id: 'sleeve', name: 'Foam or cork sleeve', cover: { r: .05, c: 300 }, air: 0, hint: '2 to 3 mm of foam, cork or folded felt.' },
-  towel: { id: 'towel', name: 'Folded tea towel', cover: { r: .035, c: 700 }, air: 0, hint: 'Four dry layers.' },
+  sleeve: { id: 'sleeve', name: 'Foam or cork sleeve', cover: { r: .05, c: 300 }, air: 0, hint: 'A thin wrap of foam, cork or folded felt.' },
+  towel: { id: 'towel', name: 'Folded dish towel', cover: { r: .035, c: 700 }, air: 0, hint: 'Four dry layers.' },
 }
 
 const DRAWS = normals(12, 3)

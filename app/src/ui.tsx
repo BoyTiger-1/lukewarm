@@ -6,7 +6,11 @@ import type { Level } from './engine/home.ts'
 export const toUnit = (c: number, u = get().unit): number => u === 'F' ? c * 9 / 5 + 32 : c
 export const fromUnit = (x: number, u = get().unit): number => u === 'F' ? (x - 32) * 5 / 9 : x
 export const deg = (c: number, u = get().unit): string => `${Math.round(toUnit(c, u))}°`.replace('-', '−')
-export const degU = (c: number, u = get().unit): string => `${Math.round(toUnit(c, u))} °${u}`.replace('-', '−')
+export const degU = (c: number, u = get().unit): string => `${Math.round(toUnit(c, u))}\u00a0°${u}`.replace('-', '−')
+/** A difference between two temperatures, not a temperature. */
+export const gap = (c: number, u = get().unit): string => `${(u === 'F' ? c * 1.8 : c).toFixed(1)}\u00a0°${u}`
+/** Fix texts carry {t:32} for temperatures and {foam} for a thickness, so they read right in either unit. */
+export const words = (t: string, u = get().unit): string => t.replace(/\{t:(\d+)\}/g, (_, c) => deg(Number(c), u)).replace('{foam}', u === 'F' ? 'about an eighth of an inch' : '2 to 3 mm')
 export const dayName = (d: Date): string => d.toLocaleDateString(undefined, { weekday: 'short' })
 export const dateName = (d: Date): string => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 export const plural = (n: number, one: string, many = one + 's'): string => `${n} ${n === 1 ? one : many}`
@@ -25,7 +29,7 @@ export function Mark({ level, word = true }: { level: Level; word?: boolean }) {
 }
 export function useWidth<T extends HTMLElement>(start = 800): [{ current: T | null }, number] {
   const r = useRef<T>(null), [w, s] = useState(start)
-  useEffect(() => { if (!r.current) return; const o = new ResizeObserver(e => s(Math.round(e[0].contentRect.width))); o.observe(r.current); return () => o.disconnect() }, []); return [r, w]
+  useEffect(() => { if (!r.current) return; const o = new ResizeObserver(e => { const n = Math.round(e[0].contentRect.width); if (n > 0) s(n) }); o.observe(r.current); return () => o.disconnect() }, []); return [r, w]
 }
 /** Counts from the previous value to the new one, only when the value actually changes. */
 export function useTween(v: number, ms = 600): number {
