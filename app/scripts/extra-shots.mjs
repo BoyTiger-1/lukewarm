@@ -1,6 +1,6 @@
 // Evening theme, print layout, a card as its reader sees it, and a covered curve.
 import { chromium } from 'playwright'
-const out = process.argv[2], b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' }), p = await c.newPage(), U = 'http://localhost:5109/'
+const out = process.argv[2], b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US', reducedMotion: 'reduce' }), p = await c.newPage(), U = 'http://localhost:5109/'
 await p.goto(U); await p.getByText('Try it with a sample person').first().click(); await p.waitForTimeout(500)
 const shot = async (r, n, f = true) => { await p.goto(U + '#/' + r); await p.waitForTimeout(1100); await p.screenshot({ path: `${out}/${n}.png`, fullPage: f }) }
 await p.goto(U + '#/card/make'); await p.getByLabel(/Your name/).fill('Sam'); const u = await p.locator('.url').inputValue(); await shot(u.split('#/')[1], 'card')

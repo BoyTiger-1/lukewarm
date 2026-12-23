@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { useEffect } from 'preact/hooks'
+import { useEffect, useLayoutEffect } from 'preact/hooks'
 import '@fontsource-variable/familjen-grotesk/wght.css'
 import './style.css'
 import { dateName, useHash } from './ui.tsx'
@@ -23,7 +23,7 @@ function App() {
   const s = useStore(), h = useHash(); let r = h[0] || 'welcome'
   if (NEEDS.includes(r) && !s.ready) r = 'start'
   const landing = r === 'welcome', ahead = s.ready && ['home', 'changes', 'tags', 'drinks'].includes(r) && dayCycle(s, today()).cycle === 0
-  useEffect(() => { document.documentElement.dataset.theme = landing || r === 'card' ? 'day' : s.theme; document.body.dataset.route = r }, [r, s.theme])
+  useLayoutEffect(() => { document.documentElement.dataset.theme = landing || r === 'card' ? 'day' : s.theme; document.body.dataset.route = r }, [r, s.theme])
   useEffect(() => { if (s.ready && !s.sample && s.place && (!s.forecast || s.forecast.fetched.slice(0, 13) !== new Date().toISOString().slice(0, 13))) refreshWeather().catch(() => { /* the last forecast stays, with its age shown */ }) }, [s.ready, s.sample, s.place])
   useEffect(() => { document.getElementById('main')?.focus({ preventScroll: true }) }, [r])
   const view = r === 'today' ? <Today /> : r === 'home' ? (h[1] ? <ThingView id={h[1]} key={h[1]} /> : <HomeView />) : r === 'changes' ? <Changes /> : r === 'out' ? <Outing /> : r === 'drinks' ? <Drinks /> : r === 'when' ? <When /> : r === 'tags' ? <Tags /> : r === 'blanket' ? <Blanket /> : r === 'log' ? <LogView thing={h[1]} key={h[1]} />
