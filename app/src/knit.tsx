@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact'
 import { Cloth, dye, css, type RGB } from './cloth.ts'
 import { SHAPES } from './shapes.ts'
 import { useStore } from './store.ts'
-const DAY = { ground: '#dde5ea', wool: [201, 211, 219] as RGB, shade: [181, 194, 208] as RGB, deep: [170, 186, 205] as RGB }, EVE = { ground: '#161a24', wool: [52, 60, 78] as RGB, shade: [66, 76, 98] as RGB, deep: [40, 50, 76] as RGB }
+const DAY = { ground: '#dde5ea', wool: [201, 211, 219] as RGB, shade: [181, 194, 208] as RGB, deep: [170, 186, 205] as RGB, idle: [128, 145, 166] as RGB }, EVE = { ground: '#161a24', wool: [52, 60, 78] as RGB, shade: [66, 76, 98] as RGB, deep: [40, 50, 76] as RGB, idle: [104, 116, 142] as RGB }
 export const useWool = () => useStore().theme === 'evening' ? EVE : DAY
 /** Chance of a reaction as a dye: indigo when it probably bites, madder when it probably does not. */
 export const chanceDye = (p: number): RGB => p >= .5 ? dye(-(p - .5) * 24, 0) : dye((.5 - p) * 17, 0)
@@ -30,7 +30,7 @@ export const swatch = (c: RGB): string => { const q = step(c); return knitImage(
 let uid = 0
 /** An object knitted in the color of what it does to a fingertip. */
 export function Knitted({ shape, color, class: k = '' }: { shape: string; color: RGB; class?: string }) {
-  const id = useRef('m' + ++uid).current, img = swatch(color)
+  const id = useRef('m' + ++uid).current, night = useStore().theme === 'evening', lift = Math.max(0, 118 - color[2]) / 118, img = swatch(color = night && color[2] > color[0] ? color.map((v, i) => v + ([134, 158, 214][i] - v) * (.18 + .5 * lift)) as RGB : color)
   return <svg viewBox="0 0 48 48" class={`knitted ${k}`} aria-hidden="true"><mask id={id}><g fill="#fff" style={{ color: "#fff" }} dangerouslySetInnerHTML={{ __html: SHAPES[shape] ?? SHAPES.own }} /></mask><g mask={`url(#${id})`}><rect width="48" height="48" fill={css(color)} />{img ? <image href={img} width="48" height="48" preserveAspectRatio="none" /> : null}</g></svg>
 }
 export const Icon = ({ shape, size = 24 }: { shape: string; size?: number }) => <svg viewBox="0 0 48 48" width={size} height={size} class="ic" aria-hidden="true" fill="currentColor" dangerouslySetInnerHTML={{ __html: SHAPES[shape] ?? SHAPES.own }} />

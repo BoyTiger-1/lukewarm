@@ -2,8 +2,8 @@ import { render } from 'preact'
 import { useEffect } from 'preact/hooks'
 import '@fontsource-variable/familjen-grotesk/wght.css'
 import './style.css'
-import { useHash } from './ui.tsx'
-import { refreshWeather, set, useStore } from './store.ts'
+import { dateName, useHash } from './ui.tsx'
+import { dayCycle, parse, refreshWeather, set, today, useStore } from './store.ts'
 import { Landing } from './views/landing.tsx'
 import { Today } from './views/today.tsx'
 import { HomeView, ThingView } from './views/home.tsx'
@@ -22,7 +22,7 @@ const UNDER: Record<string, string> = { drinks: 'when', tags: 'changes', log: 't
 function App() {
   const s = useStore(), h = useHash(); let r = h[0] || 'welcome'
   if (NEEDS.includes(r) && !s.ready) r = 'start'
-  const landing = r === 'welcome'
+  const landing = r === 'welcome', ahead = s.ready && ['home', 'changes', 'tags', 'drinks'].includes(r) && dayCycle(s, today()).cycle === 0
   useEffect(() => { document.documentElement.dataset.theme = landing || r === 'card' ? 'day' : s.theme; document.body.dataset.route = r }, [r, s.theme])
   useEffect(() => { if (s.ready && !s.sample && s.place && (!s.forecast || s.forecast.fetched.slice(0, 13) !== new Date().toISOString().slice(0, 13))) refreshWeather().catch(() => { /* the last forecast stays, with its age shown */ }) }, [s.ready, s.sample, s.place])
   useEffect(() => { document.getElementById('main')?.focus({ preventScroll: true }) }, [r])
@@ -35,6 +35,7 @@ function App() {
       {s.ready && !landing ? <nav aria-label="Main">{NAV.map(([k, n]) => <a href={`#/${k}`} aria-current={r === k ? 'page' : UNDER[r] === k ? 'true' : undefined}>{n}</a>)}</nav> : null}
       <div class="mast-right"><a href="#/help" class="help">Throat tight?</a>{s.ready && !landing ? <a class="btn" href="#/log">Check in</a> : landing ? <a href={s.ready ? '#/today' : '#/start'}>{s.ready ? 'Open my plan' : 'Set up'}</a> : null}</div></header>
     {s.sample && !landing ? <p class="sample">You are looking at a made-up person: day 3 of cycle 4, in January. <button class="link" onClick={() => { set({ ready: false, sample: false }); location.hash = '#/start' }}>Start my own</button></p> : null}
+    {ahead ? <p class="sample">Your first infusion is on {dateName(parse(s.firstDate))}. This page shows day 3 after it, when cold usually bites most, so the house can be ready.</p> : null}
     <main id="main" tabIndex={-1}>{view}</main>
     <footer class="foot"><p>Lukewarm is a planning aid, not medical advice. It does not diagnose, and it has not been tested in a clinical trial. Your care team's instructions come first.</p><nav aria-label="More"><a href="#/drinks">Warm a drink</a><a href="#/tags">Tags for the house</a><a href="#/summary">Page for my team</a><a href="#/card/make">Helper card</a><a href="#/evidence">How we know</a><a href="#/settings">Settings and data</a></nav></footer>
   </>

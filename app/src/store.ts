@@ -81,14 +81,15 @@ export function withFix(s: State, t: Touch, fix: string, post: Posterior, day: n
 export function derive(s: State): Derived { if (!cached || cacheKey !== today()) { cached = deriveFresh(s); cacheKey = today() } return cached }
 export function deriveFresh(s: State): Derived {
   const dc = dayCycle(s, today()), touch = posterior('touch', toLineLogs(s, 'touch')), sip = posterior('sip', toLineLogs(s, 'sip')), t0 = T0[s.hands]
-  const cy = Math.max(1, dc.cycle)
-  const list = s.touches.map(t => assess(t, s.climate, t0, touch, dc.day, cy)), risky = list.filter(a => a.level !== 'fine')
-  const fixes = candidateFixes(risky.map(a => a.touch), (t, cv) => assess(t, s.climate, t0, touch, dc.day, cy, cv).p, (t, obj) => chance(touch, dc.day, cy, contactTemps(t, obj, t0))).filter(f => !s.excluded.includes(f.id))
+  // Before the first infusion there is nothing to feel yet, so plan for the day it usually bites most: day three of cycle one.
+  const cy = Math.max(1, dc.cycle), day = dc.cycle ? dc.day : 3
+  const list = s.touches.map(t => assess(t, s.climate, t0, touch, day, cy)), risky = list.filter(a => a.level !== 'fine')
+  const fixes = candidateFixes(risky.map(a => a.touch), (t, cv) => assess(t, s.climate, t0, touch, day, cy, cv).p, (t, obj) => chance(touch, day, cy, contactTemps(t, obj, t0))).filter(f => !s.excluded.includes(f.id))
   const plan = solvePlan(risky.map(a => ({ id: a.touch.id, p: a.p })), fixes)
   const after: Record<string, Assessed> = {}
   for (const a of list) { const f = plan.chosen.find(x => x.id === plan.assigned[a.touch.id]); if (!f) { after[a.touch.id] = a; continue }
-    after[a.touch.id] = withFix(s, a.touch, f.id, touch, dc.day, cy) }
-  return { dc, touch, sip, band: bandAt(touch, dc.day, cy), sipBand: bandAt(sip, dc.day, cy), list, risky, fixes, plan, after }
+    after[a.touch.id] = withFix(s, a.touch, f.id, touch, day, cy) }
+  return { dc, touch, sip, band: bandAt(touch, day, cy), sipBand: bandAt(sip, day, cy), list, risky, fixes, plan, after }
 }
 export const bandOn = (s: State, date: string, ch: Channel = 'touch'): LineBand | null => { const dc = dayCycle(s, date); return dc.cycle ? bandAt(derive(s)[ch], dc.day, dc.cycle) : null }
 

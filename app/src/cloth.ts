@@ -18,7 +18,7 @@ void main(){
   vec2 q = vec2(x, v);
   float f0 = fold(q), e = .004;
   vec2 fg = vec2(fold(q+vec2(e,0.))-f0, fold(q+vec2(0.,e))-f0)/e;
-  q += fg * .0009;
+  q += fg * mix(.0009, .00015, flat_);       // flat cloth must stay lined up with its labels
   float cell = 1. / grid.x;                            // stitch width
   float rowH = mix(cell * .82, 1. / (asp * grid.y), flat_);  // laid flat, rows and days line up with their labels
   vec2 g = vec2(q.x / cell, q.y / rowH);

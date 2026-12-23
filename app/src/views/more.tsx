@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'preact/hooks'
 import { T0, addDays, blank, dayCycle, daysBetween, derive, erase, findPlace, get, importState, infusions, parse, refreshWeather, set, today, useStore, type State } from '../store.ts'
-import { Choice, Head, Num, Pick, Src, dateName, download, useMedia, deg, degU, fromUnit, gap, go, toUnit, useWidth } from '../ui.tsx'
+import { Choice, Empty, Head, Num, Pick, Src, dateName, download, useMedia, deg, degU, fromUnit, gap, go, toUnit, useWidth } from '../ui.tsx'
 import { blanket, loadSample } from './landing.tsx'
 import { Icon, Knit, Knitted, knitImage, useWool } from '../knit.tsx'
 import { shapeFor } from '../shapes.ts'
@@ -21,7 +21,7 @@ export function Start() {
       <Choice label="How often do you have it?" name="every" value={every} options={[['14', 'Every 2 weeks'], ['21', 'Every 3 weeks'], ['28', 'Every 4 weeks']]} onChange={setEvery} />
       <Choice label="Before chemo, your hands were usually" name="hands" value={hands} options={[['cold', 'Cold'], ['average', 'In between'], ['warm', 'Warm']]} onChange={setHands} />
       <PlaceField value={place} onChange={setPlace} /><Choice label="Temperatures in" name="unit" value={unit} options={[['F', '°F'], ['C', '°C']]} onChange={setUnit} />
-      {err ? <p class="err" role="alert">{err}</p> : null}<button class="btn big">Find my line</button></form></div>
+      {err ? <p class="err" role="alert">{err}</p> : null}<button class="btn big">Make my plan</button></form></div>
     <div class="start-cloth"><Knit class="lead" cols={n0 * PER} rows={show * 6} at={(x, r) => blanket(mids[Math.floor(r / 6)][Math.floor(x / PER)])} dep={[n0, show].join()}>{dn && cn <= show ? <i class="here" style={{ left: `${(dn - 1) / n0 * 100}%`, top: `${(cn - 1) / show * 100}%`, width: `${100 / n0}%`, height: `${100 / show}%` }} /> : null}</Knit><p>{dn ? <>You are on <b>day {dn} of cycle {cn}</b>, the framed block. Blue days are the ones when ordinary cold things tend to bite.</> : <>Each row is a cycle and each block a day. Blue days are the ones when ordinary cold things tend to bite.</>} This is the starting forecast of {cycles} cycles. It becomes yours as you log.</p></div></div>
 }
 function PlaceField({ value, onChange }: { value: State['place']; onChange: (p: State['place']) => void }) {
@@ -50,8 +50,9 @@ export function Settings() {
 
 export function Summary() {
   const s = useStore(), d = derive(s), inf = infusions(s).filter(x => x <= today()), felt = s.logs.filter(l => l.felt)
-  const days = Math.max(1, daysBetween(s.firstDate, today()) + 1), strip = Array.from({ length: Math.min(days, 84) }, (_, i) => { const date = addDays(today(), i - Math.min(days, 84) + 1), l = s.logs.filter(q => q.date === date); return { date, worst: l.length ? Math.max(...l.map(q => q.felt)) : null, inf: inf.includes(date) } }), K = strip.length > 50 ? 2 : 3
+  const days = Math.max(1, daysBetween(s.firstDate, today()) + 1), strip = Array.from({ length: Math.max(28, Math.min(days, 84)) }, (_, i, n = Math.max(28, Math.min(days, 84))) => { const date = addDays(today(), i - n + 1), l = s.logs.filter(q => q.date === date); return { date, worst: l.length ? Math.max(...l.map(q => q.felt)) : null, inf: inf.includes(date) } }), K = strip.length > 50 ? 2 : 3
   const img = knitImage('sum' + strip.map(x => `${x.worst}${x.inf}`).join(''), Math.min(1800, strip.length * K * 14), 150, strip.length * K, Math.round(150 / 12), c => { const x = strip[Math.floor(c / K)]; return x.worst === null ? [201, 211, 219] : dye(x.worst ? 21 - x.worst * 5 : 28, 21) })
+  if (d.dc.cycle === 0) return <Empty title="Nothing to show your team yet." shape="mug"><p>Once treatment starts, every check-in lands here, on one page you can print and bring along.</p><p class="row"><a class="btn" href="#/changes">Get the house ready</a></p></Empty>
   return <div class="paper"><header class="paper-head"><h1>For my care team</h1><p>{s.sample ? 'This is the made-up sample person.' : `Made on ${dateName(new Date())} from what I logged.`} Oxaliplatin, every {s.everyDays} days.</p><button class="btn noprint" onClick={() => print()}>Print</button></header>
     <figure class="strip">{img ? <img src={img} alt="" /> : null}<div class="strip-marks" aria-hidden="true">{strip.map((x, i) => x.inf ? <span style={{ left: `${i / strip.length * 100}%` }}>Cycle {inf.indexOf(x.date) + 1}</span> : null)}</div><figcaption>Each block is a day. Blue: a cold reaction, darker if it hurt. Red: touched cold and was fine. Pale: nothing logged. {felt.length} reactions in {s.logs.length} entries.</figcaption></figure>
     <section class="cols"><div class="c7"><h2>Cold reactions I logged</h2><table class="week tight"><thead><tr><th>Cycle</th><th>Infusion</th><th class="num">Logged</th><th class="num">Reacted</th><th class="num">Last day with a reaction</th></tr></thead><tbody>{inf.map((x, i) => { const l = s.logs.filter(q => dayCycle(s, q.date).cycle === i + 1), r = l.filter(q => q.felt); return <tr><th scope="row">{i + 1}</th><td class="nw">{dateName(parse(x))}</td><td class="num">{l.length}</td><td class="num">{r.length}</td><td class="num">{r.length ? `day ${Math.max(...r.map(q => dayCycle(s, q.date).day))}` : '–'}</td></tr> })}</tbody></table></div>

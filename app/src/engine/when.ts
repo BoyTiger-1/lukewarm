@@ -17,11 +17,13 @@ export const WISHES: Wish[] = [
 ]
 export const wishTemps = (w: Wish, c: Climate, t0: number): number[] => { if (w.touch) { const t = LIBRARY.find(x => x.id === w.touch)!; return contactTemps(t, tempOf(t, c), t0) } return [w.temp!] }
 const MARGIN = 1.8 // C above the line where a reaction becomes unlikely
+/** The one rule for calling a day easy: low chance, or back within a few points of this person's usual. */
+export const easyBelow = (base: number): number => Math.max(.2, base + .08)
 /** Chance on a day that is far enough from any infusion for the drug's part to be gone. */
 export const usual = (post: Posterior, temps: number[]): number => { let s = 0; post.ps.forEach((p, i) => { if (post.w[i] > 1e-6) { let q = 0; for (const t of temps) q += pReact(t, p.base); s += post.w[i] * q / temps.length } }); return s }
 export interface WhenAnswer { day: number | null; early: number; late: number; p: number[]; held: boolean } // days count from 1 = infusion day; held: the team's rule is what sets the day
 export function easyFrom(post: Posterior, temps: number[], cycle: number, length: number, teamDays = 0): WhenAnswer {
-  const base = usual(post, temps), p = Array.from({ length }, (_, i) => chance(post, i + 1, cycle, temps)), ok = (x: number) => x < .2 || x - base < .08
+  const base = usual(post, temps), p = Array.from({ length }, (_, i) => chance(post, i + 1, cycle, temps)), ok = (x: number) => x < easyBelow(base)
   let model: number | null = null; for (let d = length; d >= 3; d--) { if (!ok(p[d - 1])) break; model = d } // after the day-three peak, and it must stay easy
   const mid = [...temps].sort((a, b) => a - b)[temps.length >> 1]
   const each = post.ps.map((q, i) => { if (post.w[i] < 1e-6) return length + 1; for (let d = 3; d <= length; d++) { const L = lineAt(q, d, cycle); if (L < mid - MARGIN || L - q.base < 1) return d } return length + 1 })

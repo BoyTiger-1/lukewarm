@@ -16,7 +16,7 @@ const TAGS: Tag[] = [
   { id: 'glass', where: 'Shelf with the glasses', say: 'Not cold. Not today.', shape: 'glass', for: () => false },
 ]
 export function Tags() {
-  const s = useStore(), d = derive(s), cy = Math.max(1, d.dc.cycle), start = addDays(today(), 1 - d.dc.day), len = Math.max(s.everyDays, d.dc.day)
+  const s = useStore(), d = derive(s), cy = Math.max(1, d.dc.cycle), start = d.dc.cycle ? addDays(today(), 1 - d.dc.day) : s.firstDate, len = Math.max(s.everyDays, d.dc.day)
   const made = TAGS.map(t => { const l = d.risky.filter(t.for), days = l.map(a => easyFrom(d.touch, tempsFor(s, a.touch), cy, len, s.teamDays).day), sip = easyFrom(d.sip, [4], cy, len, s.teamDays), end = t.id === 'glass' ? sip.day : days.some(x => x === null) ? null : Math.max(...days as number[]); return { ...t, n: l.length, on: t.id === 'glass' ? (sip.day ?? 99) > d.dc.day : l.length > 0, until: end === null || end <= d.dc.day ? null : addDays(start, end - 2) } }).filter(t => t.on)
   const [off, setOff] = useState<string[]>([]), use = made.filter(t => !off.includes(t.id)), band = knitImage('tag', 900, 120, 60, 10, (x, y) => dye(y < 4 ? 14 + (x % 5) * .5 : 27, 21))
   if (!made.length) return <Empty title="No tags needed today" shape="walk"><p>Nothing on your list is likely to bite right now. Come back after your next infusion.</p><p class="row"><a class="btn" href="#/today">Back to today</a></p></Empty>
