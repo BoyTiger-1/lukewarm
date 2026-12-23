@@ -60,9 +60,9 @@ export class Cloth {
   private cols = 1; private rows = 1; private cur = new Float32Array(3); private from = new Float32Array(3); private to = new Float32Array(3); private bytes = new Uint8Array(4)
   private t0 = 0; private dur = 0; private edgeCur = .55; private edgeFrom = .55; private edgeTo = .55; private raf = 0; private dirty = true
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  private el: HTMLCanvasElement; private ground: RGB; private ro: ResizeObserver; private flat: boolean
-  constructor(el: HTMLCanvasElement, ground: string, flat = false) {
-    this.el = el; this.flat = flat; this.ground = hex(ground); this.gl = el.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
+  private el: HTMLCanvasElement; private ground: RGB; private ro: ResizeObserver; private flat: boolean; private fixed?: [number, number]
+  constructor(el: HTMLCanvasElement, ground: string, flat = false, fixed?: [number, number]) {
+    this.el = el; this.flat = flat; this.fixed = fixed; this.ground = hex(ground); this.gl = el.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
     this.ro = new ResizeObserver(() => { this.dirty = true; this.kick() })
     const gl = this.gl; if (!gl) return
     const sh = (t: number, s: string) => { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o }
@@ -82,12 +82,16 @@ export class Cloth {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const v = colour(c, r), d = (r * cols + c) * 3; this.to[d] = v[0]; this.to[d + 1] = v[1]; this.to[d + 2] = v[2] }
     this.from = this.cur.slice(); this.edgeFrom = this.edgeCur; this.edgeTo = edge; this.t0 = performance.now(); this.dur = this.calm ? 0 : ms; this.dirty = true; this.kick()
   }
-  private kick() { if (!this.raf && this.ok) this.raf = requestAnimationFrame(this.frame) }
+  /** Paints and reads back in one go, before the browser may drop the buffer. */
+  snapshot(w: number, h: number, cols: number, rows: number, colour: (c: number, r: number) => RGB): string { this.fixed = [w, h]; this.paint(cols, rows, colour, 0, 0); cancelAnimationFrame(this.raf); this.frame(performance.now()); return this.el.toDataURL('image/jpeg', .86) }
+  /** Without WebGL: plain colored cells, same grid, same meaning. */
+  private plain() { const x = this.el.getContext('2d'); if (!x) return; this.el.width = this.cols; this.el.height = this.rows; const d = x.createImageData(this.cols, this.rows); for (let i = 0; i < this.cols * this.rows; i++) { for (let j = 0; j < 3; j++) d.data[i * 4 + j] = this.to[i * 3 + j]; d.data[i * 4 + 3] = 255 } x.putImageData(d, 0, 0); this.el.style.imageRendering = 'pixelated' }
+  private kick() { if (!this.gl && this.flat) { this.plain(); return } if (!this.raf && this.ok) this.raf = requestAnimationFrame(this.frame) }
   private frame = (now: number) => {
     this.raf = 0; const gl = this.gl!, k = this.dur ? Math.min(1, (now - this.t0) / this.dur) : 1, ez = (x: number) => 1 - (1 - x) ** 3
     for (let r = 0; r < this.rows; r++) { const lag = .55 * r / this.rows, w = ez(Math.max(0, Math.min(1, (k - lag) / .45))); for (let i = r * this.cols; i < (r + 1) * this.cols; i++) for (let j = 0; j < 3; j++) { const v = this.from[i * 3 + j] + (this.to[i * 3 + j] - this.from[i * 3 + j]) * w; this.cur[i * 3 + j] = v; this.bytes[i * 4 + j] = v } }
     this.edgeCur = this.edgeFrom + (this.edgeTo - this.edgeFrom) * ez(k)
-    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(this.el.clientWidth * dpr), H = Math.round(this.el.clientHeight * dpr)
+    const dpr = Math.min(2, devicePixelRatio || 1), W = this.fixed?.[0] ?? Math.round(this.el.clientWidth * dpr), H = this.fixed?.[1] ?? Math.round(this.el.clientHeight * dpr); if (!W || !H) return
     if (this.el.width !== W || this.el.height !== H) { this.el.width = W; this.el.height = H }
     gl.viewport(0, 0, W, H); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.cols, this.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.bytes)
     gl.uniform2f(this.u.res, W, H); gl.uniform2f(this.u.grid, this.cols, this.rows); gl.uniform1f(this.u.edge, this.edgeCur); gl.uniform1i(this.u.tex, 0); gl.uniform1f(this.u.sway, .6); gl.uniform1f(this.u.flat_, this.flat ? 1 : 0)

@@ -16,7 +16,9 @@ const WIDTH = 1.3 // softness of the line, C
 // amp: 20 C on the hand already hurts many patients (Attal 2009), so the peak usually lands between 17 and 26 C.
 const PRIOR: Record<Channel, { base: [number, number]; amp: [number, number]; tau: [number, number] }> = {
   touch: { base: [13, 3.4], amp: [Math.log(8), 0.5], tau: [Math.log(3.5), 0.55] },
-  sip: { base: [10, 3.5], amp: [Math.log(9), 0.5], tau: [Math.log(3), 0.55] },
+  // Swallowing: healthy people manage ice water, so the resting line sits below 0. The rise is set so that a fridge-cold drink is a
+  // coin toss at the cycle 1 peak and near certain later (Pachman 2015: 71% had discomfort swallowing cold in cycle 1). Our judgment.
+  sip: { base: [-8, 4], amp: [Math.log(26), 0.3], tau: [Math.log(3), 0.5] },
 }
 const Z = normals(N, 3)
 const cache = new Map<Channel, Particle[]>()

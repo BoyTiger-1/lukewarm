@@ -2,6 +2,8 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { get } from './store.ts'
 import type { Level } from './engine/home.ts'
+import { Knitted } from './knit.tsx'
+import { dye } from './cloth.ts'
 
 export const toUnit = (c: number, u = get().unit): number => u === 'F' ? c * 9 / 5 + 32 : c
 export const fromUnit = (x: number, u = get().unit): number => u === 'F' ? (x - 32) * 5 / 9 : x
@@ -19,7 +21,7 @@ export const hhmm = (min: number): string => { const m = Math.round(min); return
 
 export function useHash(): string[] {
   const read = () => (location.hash.replace(/^#\/?/, '') || '').split('/'); const [h, s] = useState(read)
-  useEffect(() => { const f = () => { s(read()); if (!location.hash.includes('~')) scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []); return h
+  useEffect(() => { const calm = matchMedia('(prefers-reduced-motion: reduce)'), f = () => { const go = () => { s(read()); scrollTo(0, 0) }, d = document as any; if (d.startViewTransition && !calm.matches && document.visibilityState === 'visible') { const t = d.startViewTransition(async () => { go(); await new Promise(r => setTimeout(r, 30)) }); for (const q of [t.ready, t.finished, t.updateCallbackDone]) q.catch(() => { /* a newer page change took over */ }) } else go() }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []); return h
 }
 export const go = (p: string): void => { location.hash = '#/' + p }
 
@@ -48,3 +50,7 @@ export function Choice<T extends string>({ label, name, value, options, onChange
 }
 export function Head({ title, children }: { title: ComponentChildren; children?: ComponentChildren }) { return <header class="head"><h1>{title}</h1>{children ? <div class="lede">{children}</div> : null}</header> }
 export const Src = ({ href, children }: { href: string; children: ComponentChildren }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
+/** A real screen for the moments when there is nothing to show. */
+export function Empty({ title, shape, children }: { title: string; shape: string; children?: ComponentChildren }) { return <section class="empty"><div><h1>{title}</h1>{children}</div><Knitted shape={shape} color={dye(29, 21)} /></section> }
+export function useMedia(q: string): boolean { const [m, s] = useState(() => matchMedia(q).matches); useEffect(() => { const x = matchMedia(q), f = () => s(x.matches); x.addEventListener('change', f); return () => x.removeEventListener('change', f) }, [q]); return m }
+export function download(name: string, text: string, type: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }

@@ -67,7 +67,8 @@ export function Landing() {
         <a href={s.ready ? '#/today' : '#/start'}><b>Today</b><span>Where your line sits this morning, and what in your day falls under it.</span></a>
         <a href={s.ready ? '#/changes' : '#/start'}><b>Changes</b><span>The fewest gloves, sleeves and habits that cover the most touches. Print it for whoever helps you.</span></a>
         <a href={s.ready ? '#/out' : '#/start'}><b>Going out</b><span>Which hour to leave, and the minute your fingers would give out.</span></a>
-        <a href={s.ready ? '#/drinks' : '#/start'}><b>Drinks</b><span>When a glass from the fridge is ready to swallow, and how to get there sooner.</span></a>
+        <a href={s.ready ? '#/when' : '#/start'}><b>When can I?</b><span>The day ice cream, a cold drink or bare hands will probably be fine again. Put it in your calendar.</span></a>
+        <a href={s.ready ? '#/tags' : '#/start'}><b>Tags</b><span>Printed reminders for the fridge, the tap and the front door, with the day they can come down.</span></a>
         <a href={s.ready ? '#/blanket' : '#/start'}><b>Blanket</b><span>Your whole treatment, knitted day by day from what you log.</span></a></div>
       <div class="proof"><p class="huge">{ev.touch.physics.withinMiddleHalf} of {ev.touch.physics.n}</p><p>cooling times from a laboratory study of 1,655 real fingertip touches landed inside the range of the middle half of volunteers, for materials our model had never seen. A formula fitted to the same data managed {ev.touch.regression.withinMiddleHalf}. <a href="#/evidence">See the tests, including what we could not test</a></p></div>
       <div class="cta"><button class="btn big" onClick={loadSample}>Try it with a sample person</button><a href="#/start">Set it up for me</a></div>

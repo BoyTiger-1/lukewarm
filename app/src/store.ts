@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { COVERS, DEFAULT_CLIMATE, LIBRARY, ROOMS, SOURCE_LABEL, assess, contactTemps, type Assessed, type Climate, type Touch } from './engine/home.ts'
+import { COVERS, DEFAULT_CLIMATE, LIBRARY, ROOMS, SOURCE_LABEL, tempOf, assess, contactTemps, type Assessed, type Climate, type Touch } from './engine/home.ts'
 import { bandAt, chance, lineAt, posterior, pReact, type Channel, type LineBand, type LineLog, type Posterior } from './engine/line.ts'
 import { candidateFixes, solvePlan, type PlanResult, type Fix } from './engine/plan.ts'
 import { rng } from './engine/stats.ts'
@@ -12,6 +12,7 @@ export interface Forecast { fetched: string; start: string; temp: number[]; wind
 export interface State {
   v: 1; ready: boolean; sample: boolean; unit: 'C' | 'F'; everyDays: number; totalCycles: number; firstDate: string; skips: Record<number, number>
   hands: 'cold' | 'average' | 'warm'; place: { name: string; lat: number; lon: number } | null; climate: Climate; touches: Touch[]; excluded: string[]; done: string[]; logs: Log[]; legs: Leg[]; forecast: Forecast | null; theme: 'day' | 'evening'
+  teamDays: number // days after each infusion the care team said to avoid cold; 0 = not told
 }
 const KEY = 'lukewarm-v1'
 export const iso = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -21,7 +22,7 @@ export const daysBetween = (a: string, b: string): number => Math.round((parse(b
 export const today = (): string => iso(new Date())
 const COMMON = LIBRARY.filter(t => !['veg', 'jar', 'laundry', 'fuel', 'trolley', 'bus-pole', 'dog-lead', 'window', 'mailbox', 'tiles', 'wheel', 'counter'].includes(t.id))
 export const DEFAULT_LEGS: Leg[] = [{ kind: 'scrape', minutes: 4, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'shop', minutes: 25, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'door', minutes: 1, glove: 'none' }]
-export const blank = (): State => ({ v: 1, ready: false, sample: false, unit: /^en-(US|LR|KY|BS|BZ|PW)/.test(navigator.language) ? 'F' : 'C', everyDays: 14, totalCycles: 8, firstDate: today(), skips: {}, hands: 'average', place: null, climate: { ...DEFAULT_CLIMATE }, touches: structuredClone(COMMON), excluded: [], done: [], logs: [], legs: structuredClone(DEFAULT_LEGS), forecast: null, theme: 'day' })
+export const blank = (): State => ({ v: 1, ready: false, sample: false, unit: /^en-(US|LR|KY|BS|BZ|PW)/.test(navigator.language) ? 'F' : 'C', everyDays: 14, totalCycles: 8, firstDate: today(), skips: {}, hands: 'average', place: null, climate: { ...DEFAULT_CLIMATE }, touches: structuredClone(COMMON), excluded: [], done: [], logs: [], legs: structuredClone(DEFAULT_LEGS), forecast: null, theme: 'day', teamDays: 0 })
 
 const sampleForecast = (): Forecast => ({ fetched: new Date().toISOString(), start: today(), temp: wx.temp, wind: wx.wind, sample: true })
 /** A made-up person, so the whole tool can be tried at once: cycle 4, day 3, sixteen entries behind them. */
@@ -58,7 +59,7 @@ export function importState(text: string): State {
   if (!s.logs.every((l: any) => l && typeof l.id === 'string' && isDate(l.date) && (l.channel === 'touch' || l.channel === 'sip') && typeof l.name === 'string' && num(l.temp, -40, 60) && [0, 1, 2].includes(l.felt))) bad()
   if (!Object.keys(b.climate).every(k => num(s.climate?.[k], -60, 60)) || !num(s.everyDays, 7, 42) || !num(s.totalCycles, 1, 24)) bad()
   const legs = Array.isArray(s.legs) && s.legs.every((l: any) => LEGS.some(k => k.id === l?.kind) && num(l.minutes, 1, 240) && l.glove in COVERS) ? s.legs : b.legs
-  return { ...b, ...s, legs, hands: s.hands in T0 ? s.hands : 'average', unit: s.unit === 'C' ? 'C' : 'F', theme: s.theme === 'evening' ? 'evening' : 'day', skips: typeof s.skips === 'object' && s.skips ? s.skips : {}, excluded: Array.isArray(s.excluded) ? s.excluded : [], done: Array.isArray(s.done) ? s.done : [], place: s.place && typeof s.place.name === 'string' && num(s.place.lat, -90, 90) && num(s.place.lon, -180, 180) ? s.place : null, forecast: s.sample === true ? sampleForecast() : null, sample: s.sample === true, ready: true }
+  return { ...b, ...s, legs, hands: s.hands in T0 ? s.hands : 'average', unit: s.unit === 'C' ? 'C' : 'F', theme: s.theme === 'evening' ? 'evening' : 'day', teamDays: num(s.teamDays, 0, 28) ? s.teamDays : 0, skips: typeof s.skips === 'object' && s.skips ? s.skips : {}, excluded: Array.isArray(s.excluded) ? s.excluded : [], done: Array.isArray(s.done) ? s.done : [], place: s.place && typeof s.place.name === 'string' && num(s.place.lat, -90, 90) && num(s.place.lon, -180, 180) ? s.place : null, forecast: s.sample === true ? sampleForecast() : null, sample: s.sample === true, ready: true }
 }
 
 // ---- treatment calendar ----
@@ -71,6 +72,12 @@ export const T0 = { cold: 26, average: 30, warm: 33 }
 export interface Derived { dc: DC; touch: Posterior; sip: Posterior; band: LineBand; sipBand: LineBand; list: Assessed[]; risky: Assessed[]; fixes: Fix[]; plan: PlanResult; after: Record<string, Assessed> }
 let cacheKey = '', cached: Derived | null = null
 export function toLineLogs(s: State, ch: Channel): LineLog[] { return s.logs.filter(l => l.channel === ch).map(l => ({ ...dayCycle(s, l.date), temp: l.temp, reacted: l.felt > 0 })).filter(l => l.cycle > 0) }
+export const tempsFor = (s: State, t: Touch): number[] => contactTemps(t, tempOf(t, s.climate), T0[s.hands])
+/** The same touch with one change in place. */
+export function withFix(s: State, t: Touch, fix: string, post: Posterior, day: number, cycle: number): Assessed {
+  const t0 = T0[s.hands], cover = fix === 'gloves-kitchen' ? 'knit' : fix.startsWith('gloves') ? 'winter' : fix.startsWith('sleeve') ? 'sleeve' : fix.startsWith('towel') ? 'towel' : 'none'
+  return assess(fix === 'warm-tap' ? { ...t, source: 'fixed', temp: 34 } : fix === 'swap-wood' ? { ...t, mat: 'wood', thickness: undefined } : t, s.climate, t0, post, day, cycle, cover)
+}
 export function derive(s: State): Derived { if (!cached || cacheKey !== today()) { cached = deriveFresh(s); cacheKey = today() } return cached }
 export function deriveFresh(s: State): Derived {
   const dc = dayCycle(s, today()), touch = posterior('touch', toLineLogs(s, 'touch')), sip = posterior('sip', toLineLogs(s, 'sip')), t0 = T0[s.hands]
@@ -80,8 +87,7 @@ export function deriveFresh(s: State): Derived {
   const plan = solvePlan(risky.map(a => ({ id: a.touch.id, p: a.p })), fixes)
   const after: Record<string, Assessed> = {}
   for (const a of list) { const f = plan.chosen.find(x => x.id === plan.assigned[a.touch.id]); if (!f) { after[a.touch.id] = a; continue }
-    const cover = f.id === 'gloves-kitchen' ? 'knit' : f.id.startsWith('gloves') ? 'winter' : f.id.startsWith('sleeve') ? 'sleeve' : f.id.startsWith('towel') ? 'towel' : 'none'
-    after[a.touch.id] = f.id === 'warm-tap' ? assess({ ...a.touch, source: 'fixed', temp: 34 }, s.climate, t0, touch, dc.day, cy) : f.id === 'swap-wood' ? assess({ ...a.touch, mat: 'wood', thickness: undefined }, s.climate, t0, touch, dc.day, cy) : assess(a.touch, s.climate, t0, touch, dc.day, cy, cover) }
+    after[a.touch.id] = withFix(s, a.touch, f.id, touch, dc.day, cy) }
   return { dc, touch, sip, band: bandAt(touch, dc.day, cy), sipBand: bandAt(sip, dc.day, cy), list, risky, fixes, plan, after }
 }
 export const bandOn = (s: State, date: string, ch: Channel = 'touch'): LineBand | null => { const dc = dayCycle(s, date); return dc.cycle ? bandAt(derive(s)[ch], dc.day, dc.cycle) : null }
