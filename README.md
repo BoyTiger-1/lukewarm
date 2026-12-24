@@ -2,30 +2,33 @@
 
 Live: https://boytiger-1.github.io/lukewarm/
 
-Everything in your fridge is 39 °F. Only some of it bites.
+After chemo, a door handle can sting.
 
-![Landing page: six fridge objects at one temperature, knitted as six columns of stitches](docs/screens/land0-1440.png)
+![A red house at dusk in the snow, with a round button that says: hold the door handle](docs/gallery/01-porch.png)
 
-People on oxaliplatin, a common chemotherapy, can get pins and needles, burning or cramps from touching something cold. The standard advice is to avoid cold. Lukewarm works out which cold things matter today, for this person, and what to change first.
+People on oxaliplatin, a common chemotherapy, can get pins and needles, burning or cramps from touching or swallowing something cold. The standard advice is to avoid cold. In January that covers most of a house. Lukewarm is that house: you walk through it room by room, and frost sits on the things that would sting today, for this person.
 
 It is a planning aid. It does not diagnose, it has not been tested on patients, and a care team's instructions come first.
 
 ## What it does
 
-- Calculates how cold your fingertip gets from each thing you touch: 31 common objects, or your own.
-- Keeps a personal cold line that rises after each infusion, peaks near day three and sinks again.
-- Takes a whole day's check-in on one screen: tap an object once for fine, twice for prickled, three times for hurt. The line moves and says by how much.
-- Answers "When can I have a cold drink again?" for eight everyday wishes, with an earliest and latest day. If the care team gave a number of days, nothing is suggested sooner. The days can go into any calendar as a file.
-- Prints tags to hang on the fridge, the front door, the taps and the car keys, each with the day it can come down. They never name the illness.
-- Finds the least-effort set of gloves, sleeves and habits that brings touches back above the line. Rule one out and it searches again. Tick one off and its touches are treated as covered from then on. It works before the first infusion too, so the house can be ready.
-- Walks your fingers through a trip, minute by minute, for every leaving hour in the forecast.
-- Says how to warm a cold drink enough to try, with a separate line for swallowing.
-- Knits the whole course of treatment into a blanket, one block per day.
-- Prints a page for the care team, and makes a card for a helper that lives entirely inside its link.
+- **Rooms.** Outside, hall, living room, kitchen and bathroom, drawn in 3D. Every label is the temperature a fingertip falls to, not the temperature of the thing. Below your line it turns blue and the thing frosts over.
+- **Touch.** Hold any of 31 common things, or one you describe, and watch a fingertip cool in real time, bare or covered.
+- **Get ready.** The least-effort set of gloves, sleeves and habits that keeps touches above the line. Put one in place and its frost melts in the room. Rule one out and it searches again. There is a short bag list for infusion day.
+- **Check in.** Tap things once for fine, twice for prickled, three times for hurt. Your line moves and says by how much.
+- **When can I?** Fourteen small doors, one a day. A door opens when a cold drink, ice cream or six other wishes are probably fine again, never sooner than the number of days a care team gave. The dates go into any calendar as a file.
+- **Warm a drink.** How long to wait, or how much hot water to stir in, with a separate line for swallowing.
+- **Plan a trip.** A finger followed minute by minute for every leaving hour in the forecast.
+- **My treatment.** The blanket on the armchair, one knitted square a day.
+- **On paper.** Tags for the fridge, doors and taps that never name the illness, a page for the care team with your questions on it, and a helper card that lives inside its own link.
 
-![Today page, bare hands](docs/screens/today-1440.png)
+Everything saves as you go. Changes and deletions can be undone, `/` finds any thing or page, and the arrow keys walk between rooms.
 
-![When can I: eight wishes across the next two weeks](docs/screens/when-1440.png)
+![The kitchen: frost on the cans, jars and frozen food, with two switches for the changes that would clear it](docs/gallery/03-kitchen-frost.png)
+
+![Holding a soda can: the fingertip is at 61 degrees and below the line](docs/gallery/05-touch-a-can.png)
+
+![When can I: an advent calendar of fourteen doors](docs/gallery/06-when-can-i.png)
 
 ## Run it
 
@@ -36,9 +39,11 @@ npm run build
 npm run preview
 ```
 
-Open http://localhost:5109 and choose "Try it with a sample person". Node 24 or newer. More in [RUN.md](RUN.md).
+Open http://localhost:5135 and choose "Come in and look around". Node 24 or newer. More in [RUN.md](RUN.md).
 
 ## How it works
+
+**The house.** There are no image or model files. Each room is built from code, and its light is worked out ahead of time by a small path tracer in this repository (`npm run bake`) that follows light from the lamps, fire and windows through two bounces. The browser draws the result with three.js. If a browser has no WebGL, each room is a picture with a list, and everything still works.
 
 **Fingertip.** A one-dimensional heat-flow model runs from finger bone through fat, dermis and epidermis, across a contact layer and any glove, into the object. Thin walls with liquid behind them (cans, bottles) are handled separately.
 
@@ -72,11 +77,15 @@ Everything stays in the browser. The only outside request is to Open-Meteo, and 
 
 ## Tests
 
-`npm test` runs 29 unit tests. `npm run e2e` runs 28 browser checks against the built app, plus one live weather check with `LIVE=1`.
+`npm test` runs 36 unit tests. `npm run e2e` runs 41 browser checks against the built app, including layout checks at seven screen sizes, plus one live weather check with `LIVE=1`.
+
+## More
+
+[Product](docs/PRODUCT.md), [who would pay](docs/BUSINESS.md), [the first minute](docs/FIRST_RUN.md), [the idea](IDEA.md).
 
 ## Sources and licenses
 
-Code is MIT. Font: Familjen Grotesk, SIL Open Font License.
+Code is MIT. Fonts: Young Serif and Figtree, SIL Open Font License. three.js and Preact, MIT.
 
 - Geng and others 2006, Annals of Occupational Hygiene, [doi:10.1093/annhyg/mel030](https://doi.org/10.1093/annhyg/mel030). We use the published numbers from Table 4 and do not redistribute the paper.
 - Wang and Hurr 2023, Mendeley Data, CC BY 4.0, [doi:10.17632/r757g64c6b.2](https://doi.org/10.17632/r757g64c6b.2)

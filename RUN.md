@@ -9,7 +9,7 @@ npm run build
 npm run preview
 ```
 
-Open http://localhost:5109
+Open http://localhost:5135
 
 `npm run dev` gives live reload on the same port. Stop one before starting the other.
 
@@ -27,6 +27,20 @@ npm run e2e
 ```
 
 Or point at one you have: `CHROME=/path/to/chrome npm run e2e`. Add `LIVE=1` to also call Open-Meteo.
+
+To test it the way GitHub Pages serves it, from a sub-folder:
+
+```
+npm run build
+node scripts/serve.mjs 5136
+URL=http://127.0.0.1:5136/lukewarm/ npm run e2e
+```
+
+## The house
+
+After changing `src/world/rooms.ts` or `src/world/geo.ts`, run `npm run bake` (under a minute), or the light will not fit the shapes; a unit test catches this. `node scripts/posters.mjs` remakes the still pictures and `node scripts/shots.mjs` the ones in `docs/gallery`.
+
+## Models
 
 `npm run evaluate` refits the models and rewrites `src/data/evidence.json` (about 80 seconds).
 

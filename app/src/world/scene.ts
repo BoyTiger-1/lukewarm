@@ -74,7 +74,8 @@ export class World {
   private raf = 0; private last = 0; private lastDraw = 0; private frost = new Float32Array(IDS.length); private frostTo = new Float32Array(IDS.length); private hover = new Float32Array(IDS.length); private hoverId = 0; private doorTo = 0; private door = 0; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches; private dirty = 3; private slow = 0; private dpr = Math.min(2, devicePixelRatio || 1); private dead = false; private focusId: string | null = null; private loads = new Map<Zone, Promise<void>>()
   constructor(el: HTMLCanvasElement) {
     this.el = el; this.bl = new THREE.DataTexture(new Uint8Array([190, 80, 60, 255]), 1, 1); this.bl.needsUpdate = true
-    try { this.r = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' }) } catch { this.ok = false; return }
+    const gl = el.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' }); if (!gl) { this.ok = false; return }
+    try { this.r = new THREE.WebGLRenderer({ canvas: el, context: gl, antialias: true }) } catch { this.ok = false; return }
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: { value: 0 }, uWarm: { value: 1 }, uCool: { value: 1 }, uCalm: { value: this.calm ? 0 : 1 }, uF: { value: this.frost }, uH: { value: this.hover }, uTouch: { value: new THREE.Vector4(0, 0, 0, 0) }, uBl: { value: this.bl }, uHaze: { value: new THREE.Color(.42, .36, .62) } } })
     this.sky(); this.flakes(); new ResizeObserver(() => this.size()).observe(el); this.size(); el.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false }); document.addEventListener('visibilitychange', () => this.kick())

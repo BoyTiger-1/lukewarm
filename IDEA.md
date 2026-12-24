@@ -34,6 +34,6 @@ First, people on oxaliplatin and those who live with them. The same engine could
 ## Why it fits the judging
 
 - Pain point: common, winter-specific, and easy for anyone to feel by touching a fridge shelf.
-- Execution: a physical model tested on materials it had not seen, a learner, an exact optimizer and a full app that works offline.
+- Execution: a physical model tested on materials it had not seen, a learner, an exact optimizer and a full app, drawn as a house you walk through, that works offline.
 - Feasibility: no account, no server, no running cost, no device. It is a static site.
 - Category: Patient Experience and Support, winter challenges.
