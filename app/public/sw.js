@@ -1,6 +1,6 @@
 // Keeps the app opening without a connection. Only our own files are stored; weather is never cached here.
-const C = 'lukewarm-1'
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './favicon.svg']))) })
+const C = 'lukewarm-2'
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './favicon.svg', ...['out', 'hall', 'living', 'kitchen', 'bath'].map(z => `./light/${z}.bin`)]))) })
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return

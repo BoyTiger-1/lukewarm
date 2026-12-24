@@ -12,6 +12,8 @@ export interface Forecast { fetched: string; start: string; temp: number[]; wind
 export interface State {
   v: 1; ready: boolean; sample: boolean; unit: 'C' | 'F'; everyDays: number; totalCycles: number; firstDate: string; skips: Record<number, number>
   hands: 'cold' | 'average' | 'warm'; place: { name: string; lat: number; lon: number } | null; climate: Climate; touches: Touch[]; excluded: string[]; done: string[]; logs: Log[]; legs: Leg[]; forecast: Forecast | null; theme: 'day' | 'evening'
+  questions: string[] // to ask the care team
+  bag: string[] // ticked for the next infusion day
   teamDays: number // days after each infusion the care team said to avoid cold; 0 = not told
 }
 const KEY = 'lukewarm-v1'
@@ -22,7 +24,7 @@ export const daysBetween = (a: string, b: string): number => Math.round((parse(b
 export const today = (): string => iso(new Date())
 const COMMON = LIBRARY.filter(t => !['veg', 'jar', 'laundry', 'fuel', 'trolley', 'bus-pole', 'dog-lead', 'window', 'mailbox', 'tiles', 'wheel', 'counter'].includes(t.id))
 export const DEFAULT_LEGS: Leg[] = [{ kind: 'scrape', minutes: 4, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'shop', minutes: 25, glove: 'none' }, { kind: 'drive', minutes: 12, glove: 'none' }, { kind: 'door', minutes: 1, glove: 'none' }]
-export const blank = (): State => ({ v: 1, ready: false, sample: false, unit: /^en-(US|LR|KY|BS|BZ|PW)/.test(navigator.language) ? 'F' : 'C', everyDays: 14, totalCycles: 8, firstDate: today(), skips: {}, hands: 'average', place: null, climate: { ...DEFAULT_CLIMATE }, touches: structuredClone(COMMON), excluded: [], done: [], logs: [], legs: structuredClone(DEFAULT_LEGS), forecast: null, theme: 'day', teamDays: 0 })
+export const blank = (): State => ({ v: 1, ready: false, sample: false, unit: /^en-(US|LR|KY|BS|BZ|PW)/.test(navigator.language) ? 'F' : 'C', everyDays: 14, totalCycles: 8, firstDate: today(), skips: {}, hands: 'average', place: null, climate: { ...DEFAULT_CLIMATE }, touches: structuredClone(COMMON), excluded: [], done: [], logs: [], legs: structuredClone(DEFAULT_LEGS), forecast: null, theme: 'evening', questions: [], bag: [], teamDays: 0 })
 
 const sampleForecast = (): Forecast => ({ fetched: new Date().toISOString(), start: today(), temp: wx.temp, wind: wx.wind, sample: true })
 /** A made-up person, so the whole tool can be tried at once: cycle 4, day 3, sixteen entries behind them. */
@@ -46,9 +48,16 @@ let state: State = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)
 const subs = new Set<() => void>()
 export const get = (): State => state
 export function set(p: Partial<State>) { state = { ...state, ...p }; cacheKey = ''; try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* private mode: keep going in memory */ } subs.forEach(f => f()) }
-export function erase() { try { localStorage.removeItem(KEY) } catch { /* nothing stored */ } state = blank(); cacheKey = ''; subs.forEach(f => f()) }
+let undo: { label: string; was: State; at: number } | null = null
+/** A change that can be taken back from the note at the bottom of the screen. */
+export function act(label: string, p: Partial<State>) { undo = { label, was: state, at: Date.now() }; set(p) }
+export const lastUndo = () => undo
+export function takeBack() { if (undo) { const w = undo.was; undo = null; set(w) } }
+export function clearUndo() { undo = null; subs.forEach(f => f()) }
+export function erase() { try { localStorage.removeItem(KEY) } catch { /* nothing stored */ } state = blank(); undo = null; cacheKey = ''; subs.forEach(f => f()) }
 export function useStore(): State { const [, n] = useState(0); useEffect(() => { const f = () => n(x => x + 1); subs.add(f); return () => { subs.delete(f) } }, []); return state }
 const isDate = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && iso(parse(x)) === x
+const strings = (x: unknown): string[] => Array.isArray(x) ? x.filter(q => typeof q === 'string' && q.length <= 300).slice(0, 40) : []
 const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi
 /** Restore a saved copy. Every field is checked, because a half-valid file would break the plan later. */
 export function importState(text: string): State {
@@ -59,7 +68,7 @@ export function importState(text: string): State {
   if (!s.logs.every((l: any) => l && typeof l.id === 'string' && isDate(l.date) && (l.channel === 'touch' || l.channel === 'sip') && typeof l.name === 'string' && num(l.temp, -40, 60) && [0, 1, 2].includes(l.felt))) bad()
   if (!Object.keys(b.climate).every(k => num(s.climate?.[k], -60, 60)) || !num(s.everyDays, 7, 42) || !num(s.totalCycles, 1, 24)) bad()
   const legs = Array.isArray(s.legs) && s.legs.every((l: any) => LEGS.some(k => k.id === l?.kind) && num(l.minutes, 1, 240) && l.glove in COVERS) ? s.legs : b.legs
-  return { ...b, ...s, legs, hands: s.hands in T0 ? s.hands : 'average', unit: s.unit === 'C' ? 'C' : 'F', theme: s.theme === 'evening' ? 'evening' : 'day', teamDays: num(s.teamDays, 0, 28) ? s.teamDays : 0, skips: typeof s.skips === 'object' && s.skips ? s.skips : {}, excluded: Array.isArray(s.excluded) ? s.excluded : [], done: Array.isArray(s.done) ? s.done : [], place: s.place && typeof s.place.name === 'string' && num(s.place.lat, -90, 90) && num(s.place.lon, -180, 180) ? s.place : null, forecast: s.sample === true ? sampleForecast() : null, sample: s.sample === true, ready: true }
+  return { ...b, ...s, legs, hands: s.hands in T0 ? s.hands : 'average', unit: s.unit === 'C' ? 'C' : 'F', theme: s.theme === 'evening' ? 'evening' : 'day', teamDays: num(s.teamDays, 0, 28) ? s.teamDays : 0, questions: strings(s.questions), bag: strings(s.bag), skips: typeof s.skips === 'object' && s.skips ? s.skips : {}, excluded: Array.isArray(s.excluded) ? s.excluded : [], done: Array.isArray(s.done) ? s.done : [], place: s.place && typeof s.place.name === 'string' && num(s.place.lat, -90, 90) && num(s.place.lon, -180, 180) ? s.place : null, forecast: s.sample === true ? sampleForecast() : null, sample: s.sample === true, ready: true }
 }
 
 // ---- treatment calendar ----
